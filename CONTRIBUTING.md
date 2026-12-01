@@ -40,3 +40,18 @@ documented tools and include the resulting files.
 Exploratory and superseded work remains available on the
 [`archive/` branches](https://github.com/Spaceghost/nelua/branches/all?query=archive%2F).
 Those branches record their own state and context. Use `master` for a current build.
+
+## Community compatibility check
+
+The Community compatibility workflow builds a pinned revision of
+[Lucas Tavares’s Nelua cellular automata](https://github.com/LucasTavaresA/nelua-cellular-automata)
+using a known-good Spaceghost compiler and the candidate. Each compiler emits C
+from the application's entry point and modules, then the host C compiler
+builds an object against pinned Raylib headers. The check needs Git, curl and a
+C compiler. It runs without linking a graphics library or opening a window.
+
+Run it locally after building both compiler checkouts.
+
+```sh
+tests/community-compat/check.sh /path/to/baseline/nelua "$PWD/nelua"
+```

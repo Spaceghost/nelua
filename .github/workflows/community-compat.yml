@@ -1,0 +1,28 @@
+name: Community compatibility
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  cellular-automata:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out candidate
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        path: candidate
+        persist-credentials: false
+    - name: Check out known-good compiler
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        ref: 0ee4de241eb4e34a85bb71e5a08e8ccb5867e329
+        path: baseline
+        persist-credentials: false
+    - name: Build both compilers
+      run: |
+        make -C baseline -j2
+        make -C candidate -j2
+    - name: Compile pinned application against both compilers
+      run: candidate/tests/community-compat/check.sh "$PWD/baseline/nelua" "$PWD/candidate/nelua"
