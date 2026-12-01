@@ -196,6 +196,7 @@ local function create_parser()
     argparser:flag('--print-analyzed-ast', 'Print the analyzed AST only'),
     argparser:flag('--print-ppcode', 'Print the generated Lua preprocessing code only'),
     argparser:flag('--print-code', 'Print the generated code only'),
+    argparser:flag('--print-c-header', 'Print a C header for exported declarations'),
     argparser:flag('--print-assembly', 'Print the assembly generated code only')
   )
   argparser:mutex(

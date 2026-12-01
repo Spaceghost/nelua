@@ -49,6 +49,26 @@ performance recommendation. These examples use it only with explicit validation
 of their failure conditions. Pointer lifetime, capacity, ownership and alignment
 remain the caller's contract; null checks cannot prove an arbitrary pointer valid.
 
+## Generate the host header
+
+Use `--print-c-header` to emit declarations for the functions and variables
+marked `<cexport>` and the C types their signatures use. Use matching target
+and compile-time options for the header and implementation.
+
+```sh
+nelua --release --print-c-header component.nelua > component.h
+nelua --release -B -o component.o component.nelua
+```
+
+Include the header in the host's C source and link it with the Nelua object.
+An export such as `<cexport 'component_init'>` gives the host a stable
+symbol name. Use `<codename 'Name'>` to give a public Nelua record a stable
+C type name. For imported C types in an exported signature, put
+`<cinclude 'header.h'>` on the imported type or on the export when the type
+comes from a separate declaration. Pass the host compiler the include paths
+for those dependencies. ABI layout checks and the generated signatures use the
+selected target. The header provides C linkage when included from C++.
+
 ## What the pragmas do
 
 | Setting | Effect | What it does not establish |

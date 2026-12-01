@@ -21,6 +21,9 @@ def main():
     command = [str(ROOT / 'nelua'), '--release', '--print-code', str(HERE / 'kernel.nelua')]
     code = subprocess.check_output(command, cwd=ROOT)
     assert code == subprocess.check_output(command, cwd=ROOT), 'nondeterministic C'
+    command[2] = '--print-c-header'
+    header = subprocess.check_output(command, cwd=ROOT)
+    assert header == subprocess.check_output(command, cwd=ROOT), 'nondeterministic header'
     text = code.decode()
     assert not re.search(r'\b(?:main|nelua_main|malloc|calloc|realloc|free|abort|exit)\s*\(', text)
     assert not re.search(r'\b(?:lua_|GC_|nelua_(?:gc|panic|assert|error|abort))', text)
@@ -28,6 +31,7 @@ def main():
         folder = Path(folder)
         source, obj = folder / 'kernel.c', folder / 'kernel.o'
         source.write_bytes(code)
+        (folder / 'kernel_api.h').write_bytes(header)
         flags = ['-std=c11', '-Os', '-Wall', '-Wextra', '-Werror',
                  '-ffreestanding', '-fno-builtin', '-fno-stack-protector', '-I' + str(HERE)]
         subprocess.run(cc + flags + ['-c', str(source), '-o', str(obj)], check=True)
@@ -37,13 +41,14 @@ def main():
         exports = {line.split()[-1].lstrip('_') for line in symbols.splitlines() if line.split()}
         assert exports == {'nelua_checked_add'}, exports
         hosted = folder / 'host'
-        test_flags = flags + (['-fsanitize=address,undefined', '-fno-omit-frame-pointer'] if args.sanitize else [])
+        host_flags = ['-I' + str(folder), '-DNELUA_TEST_GENERATED_HEADER']
+        test_flags = flags + host_flags + (['-fsanitize=address,undefined', '-fno-omit-frame-pointer'] if args.sanitize else [])
         subprocess.run(cc + test_flags + [str(source), str(HERE / 'host.c'), '-o', str(hosted)], check=True)
         subprocess.run([str(hosted)], env={**os.environ, 'ASAN_OPTIONS': 'detect_leaks=0'}, check=True)
-        print('deterministic C, zero imports, exact export, checked bounds: pass')
+        print('deterministic C and header, zero imports, exact export, checked bounds: pass')
         if platform.system() == 'Linux' and platform.machine() in ('x86_64', 'AMD64'):
             bare = folder / 'no-crt'
-            subprocess.run(cc + flags + ['-fno-pie', '-static', '-nostdlib', '-Wl,-e,_start',
+            subprocess.run(cc + flags + host_flags + ['-fno-pie', '-static', '-nostdlib', '-Wl,-e,_start',
                            str(source), str(HERE / 'start_linux_x86_64.c'), '-o', str(bare)], check=True)
             assert not subprocess.check_output(['nm', '-u', str(bare)], text=True).strip()
             segments = subprocess.check_output(['readelf', '-l', str(bare)], text=True)

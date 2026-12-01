@@ -3,9 +3,8 @@
 ## pragmas.noentrypoint = true
 ## pragmas.nochecks = true
 ## cfile 'host.c'
-## cinclude 'host.h'
 
-local host_buffer: type <cimport,nodecl> = @record{
+local host_buffer: type <cimport,nodecl,cinclude 'host.h'> = @record{
   data: *[0]byte,
   length: csize,
   capacity: csize

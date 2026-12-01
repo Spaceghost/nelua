@@ -533,7 +533,7 @@ function CEmitter:add_type_qualifiers(type)
   end
 end
 
-function CEmitter:add_qualified_declaration(attr, type, name)
+function CEmitter:add_qualified_declaration(attr, type, name, external)
   local context = self.context
   local pragmas = context.pragmas
   if attr.cinclude then
@@ -544,7 +544,9 @@ function CEmitter:add_qualified_declaration(attr, type, name)
   if attr.aligned then
     self:add(context:ensure_builtin('NELUA_ALIGNAS'), '(', attr.aligned, ') ')
   end
-  if attr.cimport and attr.codename ~= 'nelua_main' and
+  if external then
+    self:add('extern ')
+  elseif attr.cimport and attr.codename ~= 'nelua_main' and
                       attr.codename ~= 'nelua_argc' and
                       attr.codename ~= 'nelua_argv' then
     self:add(context:ensure_builtin('NELUA_CIMPORT'), ' ')
@@ -562,9 +564,9 @@ function CEmitter:add_qualified_declaration(attr, type, name)
     end
   end
   -- function specifiers
-  if attr.inline and not pragmas.nocinlines then
+  if attr.inline and not external and not pragmas.nocinlines then
     self:add(context:ensure_builtin('NELUA_INLINE'), ' ')
-  elseif attr.noinline and not pragmas.nocinlines then
+  elseif attr.noinline and not external and not pragmas.nocinlines then
     self:add(context:ensure_builtin('NELUA_NOINLINE'), ' ')
   end
   if attr.noreturn then

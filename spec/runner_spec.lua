@@ -95,6 +95,48 @@ it("print correct code", function()
   expect.run('--print-code examples/helloworld.nelua', 'hello world')
 end)
 
+it("prints a C export header from the CLI", function()
+  expect.run('--print-c-header examples/freestanding/kernel.nelua',
+             'extern bool nelua_checked_add(uint32_t a, uint32_t b, nluint32_arr0_ptr out);')
+  expect.run_error('--generator lua --print-c-header examples/helloworld.nelua',
+                   '--print-c-header requires the C backend')
+end)
+
+it("keeps C export type dependencies and excludes the implementation", function()
+  local source = [[
+    ## pragmas.noentrypoint = true
+    local Node <codename 'Node'> = @record{value: cint, next: *Node}
+    local Foreign: type <cimport, nodecl, cinclude '<foreign.h>'> = @record{base: cint}
+    local Callback <codename 'Callback'> = @function(cint): cint
+    local ticks: cint <cexport 'api_ticks'> = 4
+    local function helper(n: cint): cint <noinline> return n + ticks end
+    local function run(node: *const Node, foreign: *const Foreign, call: Callback): (cint, cint)
+      <cexport 'api_run'>
+      return helper(node.value) + foreign.base, call(node.next.value)
+    end
+  ]]
+  local function print_header()
+    local _, context = expect.analyze_ast(source, nil, 'c')
+    return require('nelua.cgenerator').generate(context, true)
+  end
+  local header = print_header()
+  expect.equal(header, print_header())
+  for _, part in ipairs{
+    '#include <foreign.h>',
+    'typedef const Node* Node_cptr;',
+    'struct Node {',
+    'typedef int (*Callback)(int);',
+    'extern int api_ticks;',
+    'extern nlmulret_nlcint_nlcint api_run(Node_cptr node, Foreign_cptr foreign, Callback call);',
+    'extern "C" {',
+  } do
+    expect.contains(part, header)
+  end
+  for _, private in ipairs{'helper', 'NELUA_NOINLINE', 'NELUA_CEXPORT', 'nelua_main', 'api_ticks ='} do
+    assert(not header:find(private, 1, true), 'implementation leaked into C header: '..private)
+  end
+end)
+
 it("define option", function()
   expect.run({
     '--generator', 'lua',

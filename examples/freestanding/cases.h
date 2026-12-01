@@ -1,6 +1,10 @@
 #ifndef NELUA_FREESTANDING_CASES_H
 #define NELUA_FREESTANDING_CASES_H
+#ifdef NELUA_TEST_GENERATED_HEADER
+#include "kernel_api.h"
+#else
 #include "kernel.h"
+#endif
 static int run_cases(void)
 {
     uint32_t value = 7;

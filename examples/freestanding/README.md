@@ -20,10 +20,14 @@ To emit and compile the component yourself:
 
 ```sh
 ./nelua --release --print-code examples/freestanding/kernel.nelua > kernel.c
+./nelua --release --print-c-header examples/freestanding/kernel.nelua > kernel_api.h
 cc -std=c11 -Os -ffreestanding -fno-builtin -fno-stack-protector \
    -Iexamples/freestanding -c kernel.c -o kernel.o
 nm -u kernel.o
 ```
+
+Include `kernel_api.h` in the host translation unit. The audit uses this
+generated header for both its hosted and no-CRT callers.
 
 The final command must be empty for this recipe on your target. Compiler helper
 calls depend on operations and target architecture, so verify each build.

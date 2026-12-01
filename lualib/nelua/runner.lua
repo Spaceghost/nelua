@@ -133,6 +133,9 @@ local function run(args, redirect)
   elseif config.script then
     return runner.run_script()
   end
+  if config.print_c_header then
+    except.assertraise(config.generator == 'c', '--print-c-header requires the C backend')
+  end
   local generator, analyzer, AnalyzerContext, preprocessor
   local syntaxonly = config.lint or config.print_ast
   -- Built-in backends are unnecessary for a parse-only invocation. Plugins
@@ -205,6 +208,10 @@ local function run(args, redirect)
     if config.print_analyzed_ast then
       console.info(tostring(ast))
     end
+    return 0
+  end
+  if config.print_c_header then
+    io.stdout:write(generator.generate(context, true))
     return 0
   end
   -- generate the code
