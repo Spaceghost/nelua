@@ -141,7 +141,7 @@ local function typevisitor_CompositeType(context, type)
       end
       defemitter:add_ln(';')
     end
-  elseif typedefs.emptysize > 0 then
+  elseif typedefs.emptysize > 0 or type.aligned then
     defemitter:add('char x;')
   end
   defemitter:add_ln('};')

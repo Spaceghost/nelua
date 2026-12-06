@@ -772,6 +772,37 @@ print(d.name, d.age)
 Records are directly translated to C structs.
 {:.alert.alert-info}
 
+#### Memory alignment
+
+Use `<aligned(N)>` on a record declaration to request a minimum alignment of
+`N` bytes. The value must be a positive power of two and cannot reduce the
+record's natural alignment:
+
+```nelua
+local CacheLine <aligned(64)> = @record{
+  value: uint64
+}
+
+local counters: [4]CacheLine
+assert(#CacheLine == 64)
+```
+
+Nelua rounds the record size up to a multiple of its effective alignment, so
+every element in an array such as `counters` has the same alignment and stride.
+This can keep independently updated values on separate cache lines and reduce
+false sharing, at the cost of extra memory. A 64-byte cache line is common but
+not universal; choose the value for the target hardware. Alignment alone does
+not make access atomic or provide synchronization. The target C compiler may
+reject an alignment it cannot provide.
+
+Putting `<aligned(N)>` on one variable aligns only that object; it does not pad
+the underlying type or change array stride. For cache-isolated arrays, align the
+record declaration as above.
+
+An over-aligned record stored on the heap still needs an allocator that honors
+the same alignment. Use `AlignedAllocator(GeneralAllocator, 64)` from
+`allocators.aligned`, or an allocator with an equivalent guarantee.
+
 Two records of the same type compare equal with `==` when every field compares equal,
 the same way a direct `==` on the field would:
 a field whose type defines an `__eq` metamethod (a record with a custom `__eq`, a `variant`,

@@ -601,6 +601,15 @@ function visitors.Directive(context, node)
   end
 end
 
+local function is_power_of_two(n)
+  if not bn.isintegral(n) or n < 1 then return false end
+  while n > 1 do
+    if n % 2 ~= 0 then return false end
+    n = n // 2
+  end
+  return true
+end
+
 function visitors.Annotation(context, node, opts)
   local symbol = opts.symbol
   local name = node[1]
@@ -646,7 +655,7 @@ function visitors.Annotation(context, node, opts)
     for i=1,#argnodes do
       local param = argnodes[i].attr.value
       if bn.isnumeric(param) then
-        param = param:tointeger()
+        param = bn.compress(param)
       end
       params[i] = param
     end
@@ -676,6 +685,16 @@ function visitors.Annotation(context, node, opts)
   else
     objattr = symbol
   end
+
+  if name == 'aligned' then
+    if not is_power_of_two(params) then
+      node:raisef("annotation 'aligned' requires a positive power of two, got %s", params)
+    end
+    if istypedecl and not (objattr.is_record or objattr.is_union) then
+      node:raisef("annotation 'aligned' is only valid for record and union types")
+    end
+  end
+
   objattr[name] = params
 
   if name == 'comptime' then

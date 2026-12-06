@@ -413,8 +413,8 @@ typedefs.variable_annots = {
   cpostqualifier = shaper.shape{shaper.string},
   -- A C attribute to use when declaring the variable.
   cattribute = shaper.shape{shaper.string},
-  -- Custom alignment to use with the variable.
-  aligned = shaper.shape{shaper.integer},
+  -- Minimum alignment to use with the variable, as a positive power of two.
+  aligned = shaper.shape{shaper.scalar},
   -- Whether the variable is deprecated, generating warnings when compiling.
   deprecated = true,
   -- Whether the variable is static, it uses the 'static' qualifier in C.
@@ -454,8 +454,8 @@ typedefs.variable_annots = {
 
 -- List of possible annotations for types.
 typedefs.type_annots = {
-  -- Custom alignment to use with the type.
-  aligned = shaper.shape{shaper.integer},
+  -- Minimum alignment for record and union types, as a positive power of two.
+  aligned = shaper.shape{shaper.scalar},
   -- Whether to import the type from C.
   -- If no name is supplied then the same type name is used in C,
   -- the type is declared unless 'nodecl' annotations is also used.

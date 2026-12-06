@@ -2673,6 +2673,49 @@ it("records size", function()
   ]=])
 end)
 
+it("record alignment", function()
+  expect.run_c([[
+    local CacheLine <aligned(64)> = @record{value: uint64}
+    local slots: [2]CacheLine
+    assert(#CacheLine == 64)
+    assert(#@[2]CacheLine == 128)
+    assert((@usize)(&slots[0]) % 64 == 0)
+    assert((@usize)(&slots[1]) - (@usize)(&slots[0]) == 64)
+
+    local Outer = @record{prefix: byte, slot: CacheLine}
+    local outer: Outer
+    assert(#Outer == 128)
+    assert((@usize)(&outer.slot) - (@usize)(&outer) == 64)
+
+    local Empty <aligned(64)> = @record{}
+    local empty: Empty = {}
+    assert(#Empty == 64)
+    assert((@usize)(&empty) % 64 == 0)
+
+    local EmptyUnion <aligned(64)> = @union{}
+    local empty_union: EmptyUnion = {}
+    assert(#EmptyUnion == 64)
+    assert((@usize)(&empty_union) % 64 == 0)
+
+    local AlignedUnion <aligned(64)> = @union{value: uint64}
+    local aligned_union: AlignedUnion
+    assert(#AlignedUnion == 64)
+    assert((@usize)(&aligned_union) % 64 == 0)
+
+    local naturally_aligned: uint64 <aligned(64)>
+    assert((@usize)(&naturally_aligned) % 64 == 0)
+
+    local function check_stack_alignment()
+      local stack_slot: CacheLine
+      assert((@usize)(&stack_slot) % 64 == 0)
+    end
+    check_stack_alignment()
+
+    local Natural <aligned(1)> = @record{value: uint64}
+    assert(#Natural == 8)
+  ]])
+end)
+
 it("record methods", function()
   expect.run_c([[
     local vec2 = @record{x: integer, y: integer}
@@ -4802,8 +4845,9 @@ it("annotations", function()
   expect.generate_c("local a: int64 <cattribute 'vector_size(16)'>", "int64_t __attribute__((vector_size(16))) a")
   expect.generate_c("local a: number <cqualifier 'in'> = 1", "in double a = 1.0;")
   expect.generate_c("local a: number <cpostqualifier 'in'> = 1", "double in a = 1.0;")
-  expect.generate_c("local R <aligned(16)> = @record{x: integer}; local r: R",
-    {"struct NELUA_ALIGNED(16) R", "sizeof(R) == 16"})
+  expect.generate_c(
+    "local R <aligned(64)> = @record{x: integer}; local rs: [2]R",
+    {"struct NELUA_ALIGNED(64) R", "sizeof(R) == 64", "sizeof(R_arr2) == 128"})
   expect.generate_c("local R <packed> = @record{x: integer, y: byte}; local r: R",
     {"struct NELUA_PACKED R", "sizeof(R) == 9"})
   expect.generate_c("local a: int64 <aligned(16)>",

@@ -64,9 +64,10 @@ function CEmitter:add_zeroed_type_literal(type, typed)
     end
     s = '{0}' -- should initialize almost anything in C
     if typedefs.emptysize == 0 then
-      if type.is_empty then -- empty record/array
+      if type.is_empty and not type.aligned then -- empty record/array
         s = '{}'
-      elseif type.is_record and type.fields[1].type.is_empty then -- first field is an empty record
+      elseif type.is_record and type.fields[1] and type.fields[1].type.is_empty and
+             not type.fields[1].type.aligned then -- first field is an empty record
         s = '{{}}'
       end
     end

@@ -2042,8 +2042,8 @@ function RecordType:update_fields()
   local offset, align = 0, 1
   local unknown = self.cincomplete
   local owned = self.owned
+  local packed, aligned = self.packed, self.aligned
   if #fields > 0 then
-    local packed, aligned = self.packed, self.aligned
     -- compute fields offset and record align
     for i=1,#fields do
       local field = fields[i]
@@ -2090,19 +2090,20 @@ function RecordType:update_fields()
     if not packed then -- align the record to the smallest field align
       offset = align_forward(offset, align)
     end
-    if aligned then -- customized align by the user
-      offset = align_forward(offset, aligned)
-      align = math.max(aligned, align)
-    end
   end
   self.is_owned = owned and true or nil
   if not unknown then
     if offset == 0 then
       self.is_empty = true
       offset = typedefs.emptysize
+      if aligned and offset == 0 then offset = 1 end
       align = offset
     else
       self.is_empty = nil
+    end
+    if aligned then -- customized minimum alignment
+      offset = align_forward(offset, aligned)
+      align = math.max(aligned, align)
     end
     self.size = offset
     self.bitsize = offset * 8
@@ -2231,6 +2232,7 @@ function UnionType:update_fields()
   local fields = self.fields
   local size, align = 0, 1
   local unknown = self.cincomplete
+  local aligned = self.aligned
   if #fields > 0 then
     -- compute fields offset and union align
     for i=1,#fields do
@@ -2260,10 +2262,15 @@ function UnionType:update_fields()
     if size == 0 then
       self.is_empty = true
       size = typedefs.emptysize
+      if aligned and size == 0 then size = 1 end
       align = size
     else
       self.is_empty = nil
       size = align_forward(size, align) -- C pads the union to its alignment
+    end
+    if aligned then -- customized minimum alignment
+      size = align_forward(size, aligned)
+      align = math.max(aligned, align)
     end
     self.size = size
     self.bitsize = size * 8

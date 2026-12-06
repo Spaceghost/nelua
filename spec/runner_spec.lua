@@ -105,7 +105,7 @@ end)
 it("keeps C export type dependencies and excludes the implementation", function()
   local source = [[
     ## pragmas.noentrypoint = true
-    local Node <codename 'Node'> = @record{value: cint, next: *Node}
+    local Node <aligned(64), codename 'Node'> = @record{value: cint, next: *Node}
     local Foreign: type <cimport, nodecl, cinclude '<foreign.h>'> = @record{base: cint}
     local Callback <codename 'Callback'> = @function(cint): cint
     local ticks: cint <cexport 'api_ticks'> = 4
@@ -124,7 +124,7 @@ it("keeps C export type dependencies and excludes the implementation", function(
   for _, part in ipairs{
     '#include <foreign.h>',
     'typedef const Node* Node_cptr;',
-    'struct Node {',
+    'struct NELUA_ALIGNED(64) Node {',
     'typedef int (*Callback)(int);',
     'extern int api_ticks;',
     'extern nlmulret_nlcint_nlcint api_run(Node_cptr node, Foreign_cptr foreign, Callback call);',

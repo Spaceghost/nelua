@@ -26,7 +26,7 @@ return {
     }},
     annotations={patterns={
       {name='meta.annotation.nelua',
-        begin='(?<=[A-Za-z_0-9\\)])\\s*(<)(?=\\s*(?:cimport|cexport|comptime|const|nodecl|ctypedef|codename|inline|noinline|cincomplete|volatile|packed|align|deprecated|polymorphic)\\b)',
+        begin='(?<=[A-Za-z_0-9\\)])\\s*(<)(?=\\s*(?:cimport|cexport|comptime|const|nodecl|ctypedef|codename|inline|noinline|cincomplete|volatile|packed|aligned|deprecated|polymorphic)\\b)',
         ['end']='>',patterns={{include='#strings'},{include='#numbers'},
           {name='entity.other.attribute-name.nelua',match='\\b[A-Za-z_][A-Za-z_0-9]*\\b'}},
       },

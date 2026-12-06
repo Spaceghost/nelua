@@ -2148,6 +2148,22 @@ it("annotations", function()
   expect.analyze_ast("local r: record{x: integer} <aligned(8)>")
   expect.analyze_ast("local Record <aligned(8)> = @record{x: integer}")
   expect.analyze_ast("local Record: type <aligned(8)> = @record{x: integer}")
+  expect.analyze_ast("local Union <aligned(8)> = @union{x: integer}")
+  expect.analyze_error("local Record <aligned(0)> = @record{x: integer}",
+    "requires a positive power of two")
+  expect.analyze_error("local Record <aligned(-8)> = @record{x: integer}",
+    "requires a positive power of two")
+  expect.analyze_error("local Record <aligned(12)> = @record{x: integer}",
+    "requires a positive power of two")
+  expect.analyze_error("local Record <aligned(1.5)> = @record{x: integer}",
+    "requires a positive power of two")
+  expect.analyze_error(
+    "local Record <aligned(4611686018427387906)> = @record{x: integer}",
+    "requires a positive power of two")
+  expect.analyze_error("local value: integer <aligned(3)>",
+    "requires a positive power of two")
+  expect.analyze_error("local Array <aligned(64)> = @[4]integer",
+    "only valid for record and union types")
   expect.analyze_error(
     "local function f() <cimport,nodecl> return 0 end",
     "body of a function declaration must be empty")

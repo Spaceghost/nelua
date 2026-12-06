@@ -188,13 +188,13 @@ end
 -- Used by `<aligned>` on type declarations.
 function cbuiltins.NELUA_ALIGNED(context)
   context:define_builtin_macro('NELUA_ALIGNED', [[
-/* Macro used to specify a alignment for structs. */
-#if defined(__GNUC__)
-  #define NELUA_ALIGNED(X) __attribute__((aligned(X)))
-#elif defined(_MSC_VER)
+/* Macro used to specify an alignment for structs and unions. */
+#if defined(_MSC_VER)
   #define NELUA_ALIGNED(X) __declspec(align(X))
+#elif defined(__GNUC__) || defined(__clang__)
+  #define NELUA_ALIGNED(X) __attribute__((aligned(X)))
 #else
-  #define NELUA_ALIGNED(X)
+  #error "Nelua aligned types require compiler support for type alignment"
 #endif
 ]], 'directives')
 end
@@ -212,7 +212,7 @@ function cbuiltins.NELUA_ALIGNAS(context)
 #elif defined(_MSC_VER)
   #define NELUA_ALIGNAS(X) __declspec(align(X))
 #else
-  #define NELUA_ALIGNAS(X)
+  #error "Nelua aligned variables require compiler support for object alignment"
 #endif
 ]], 'directives')
 end
