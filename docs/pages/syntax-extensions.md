@@ -385,7 +385,7 @@ operator intent clear; the API does not create arbitrary new precedence levels.
 
 Load `syntax.bend2` to write Bend2 definitions inline and call them as typed
 Nelua functions. This module is enabled separately from `syntax.all`.
-To reuse existing code, see [Use Bend libraries from Nelua](#use-bend-libraries-from-nelua).
+Try a [local Bend library](#use-bend-libraries-from-nelua) or [SHA-256 from BendHub](#sha-256-from-bendhub).
 
 ```nelua
 #syntax 'syntax.bend2'
@@ -501,7 +501,7 @@ From the compiler checkout, run `./nelua --cc clang local_library.nelua`.
 The program prints `42`. If you move both files into a subdirectory, change
 the path on the command line. The import stays relative to the Nelua file.
 
-#### Import a package from BendHub
+#### SHA-256 from BendHub
 
 Save this example as `library.nelua`. It uses the SHA-256 module from
 `bend-collections` version `1.0.0.0`. The `bytes` parameter preserves the
