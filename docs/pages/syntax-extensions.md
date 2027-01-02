@@ -385,6 +385,7 @@ operator intent clear; the API does not create arbitrary new precedence levels.
 
 Load `syntax.bend2` to write Bend2 definitions inline and call them as typed
 Nelua functions. This module is enabled separately from `syntax.all`.
+To reuse existing code, see [Use Bend libraries from Nelua](#use-bend-libraries-from-nelua).
 
 ```nelua
 #syntax 'syntax.bend2'
@@ -460,6 +461,83 @@ resolve through Bend. Run the combined example on Linux:
 ```sh
 ./nelua --cc clang examples/bend2/interop.nelua
 ```
+
+### Use Bend libraries from Nelua
+
+Put imports at the top of the Bend block. Call the library through its alias
+inside a small wrapper, then call the wrapper from Nelua. Only the functions
+listed in the block's signature are exposed to Nelua.
+
+#### Import a local module
+
+Save these two files together in the compiler checkout. In `helper.bend`, define a reusable function.
+
+```bend
+import Base
+
+def shift(x: U32) -> U32:
+  (x + 1 : U32)
+```
+
+In `local_library.nelua`, expose it under a name of your choice.
+
+```nelua
+#syntax 'syntax.bend2'
+
+bend2 (next_value(uint32): uint32) [=[
+import Base
+import ./helper.bend as Helper
+
+def next_value(x: U32) -> U32:
+  Helper.shift(x)
+]=]
+
+local answer = next_value(41)
+assert(answer == 42)
+print(answer)
+```
+
+From the compiler checkout, run `./nelua --cc clang local_library.nelua`.
+The program prints `42`. If you move both files into a subdirectory, change
+the path on the command line. The import stays relative to the Nelua file.
+
+#### Import a package from BendHub
+
+Save this example as `library.nelua`. It uses the SHA-256 module from
+`bend-collections` version `1.0.0.0`. The `bytes` parameter preserves the
+exact contents of the Nelua string, including zero bytes. The wrapper
+returns the digest as lowercase hexadecimal text.
+
+```nelua
+#syntax 'syntax.bend2'
+
+bend2 (sha256_hex(bytes): string) [=[
+import Base
+import bend-collections@1.0.0.0/src/crypto/sha/sha256.bend as Sha
+
+def sha256_hex(data: List<&2, U32>) -> String:
+  Sha.hex(Sha.sha256(data))
+]=]
+
+local digest = sha256_hex('abc')
+assert(digest == 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+print(digest)
+```
+
+Run `./nelua --cc clang library.nelua`. The printed digest should match the
+value in the assertion. Bend fetches an uncached package from
+[BendHub](https://hub.bend-lang.com/packages) at build time. The compiled program
+can hash data offline.
+
+To pin the same package by content hash, **replace** the versioned import
+with this line. Keep the module path and alias unchanged.
+
+```bend
+import 0xd9a2fae439ac7ff9e21e0853948f94fe/src/crypto/sha/sha256.bend as Sha
+```
+
+Review the package and its imports before building. A content hash identifies
+the selected code. It does not establish that the code is safe to run.
 
 ### Write Nelua and run it through Bend2
 
