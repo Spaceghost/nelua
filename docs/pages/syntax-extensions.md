@@ -385,7 +385,7 @@ operator intent clear; the API does not create arbitrary new precedence levels.
 
 Load `syntax.bend2` to write Bend2 definitions inline and call them as typed
 Nelua functions. This module is enabled separately from `syntax.all`.
-Try a [local Bend library](#use-bend-libraries-from-nelua) or [SHA-256 from BendHub](#sha-256-from-bendhub).
+Try a [local Bend library](#use-bend-libraries-from-nelua), [SHA-256 from BendHub](#sha-256-from-bendhub) or [ECDSA P-256 verification](#verify-ecdsa-p-256-signatures).
 
 ```nelua
 #syntax 'syntax.bend2'
@@ -538,6 +538,54 @@ import 0xd9a2fae439ac7ff9e21e0853948f94fe/src/crypto/sha/sha256.bend as Sha
 
 Review the package and its imports before building. A content hash identifies
 the selected code. It does not establish that the code is safe to run.
+
+#### Verify ECDSA P-256 signatures
+
+Save this example as `p256.nelua`. It uses `element-crypto@0.1.0.1`, which
+imports `element-math@0.1.0.1`. Both are BendHub packages. The example only
+needs a public key, a signature and the message.
+
+The [RFC 6979 test vector](https://www.rfc-editor.org/rfc/rfc6979.html#appendix-A.2.5)
+uses the message `sample` with SHA-256. Each `hex"…"` literal decodes
+32 big-endian bytes. Pass the public key coordinates `x` and `y` and the
+signature components `r` and `s` separately. Pass the original message as
+the last argument because `Ecdsa.verify` hashes it internally.
+
+```nelua
+#syntax 'syntax.literals'
+#syntax 'syntax.bend2'
+
+bend2 (verify_p256(bytes, bytes, bytes, bytes, bytes): uint32) [=[
+import Base
+import element-crypto@0.1.0.1/ecdsa.bend as Ecdsa
+import element-crypto@0.1.0.1/hash.bend as Hash
+
+def as_u32(ok: Bool) -> U32:
+  match ok:
+    case True{}:
+      1
+    case False{}:
+      0
+
+def verify_p256(x: List<&2, U32>, y: List<&2, U32>, r: List<&2, U32>,
+                s: List<&2, U32>, msg: List<&2, U32>) -> U32:
+  as_u32(Ecdsa.verify(Ecdsa.p256(), Hash.HSha256{}, x, y, r, s, msg))
+]=]
+
+local x = hex"60FED4BA255A9D31C961EB74C6356D68C049B8923B61FA6CE669622E60F29FB6"
+local y = hex"7903FE1008B8BC99A41AE9E95628BC64F2F1B20C2D7E9F5177A3C294D4462299"
+local r = hex"EFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716"
+local s = hex"F7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8"
+
+assert(verify_p256(x, y, r, s, 'sample') == 1)
+assert(verify_p256(x, y, r, s, 'Sample') == 0)
+print('P-256 checks passed')
+```
+
+Run `./nelua --cc clang p256.nelua`. The wrapper converts Bend's `Bool`
+to a `uint32` for Nelua. The first call returns `1` for the signed message.
+Changing just the first letter makes the second call return `0`.
+If both assertions pass, the program prints `P-256 checks passed`.
 
 ### Write Nelua and run it through Bend2
 
